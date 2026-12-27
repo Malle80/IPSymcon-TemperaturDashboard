@@ -93,7 +93,8 @@ class TemperaturDashboard extends IPSModule
             $payload = '{"indoor":null,"outdoor":null,"indoorHistory":[],"outdoorHistory":[]}';
         }
 
-        return '<!doctype html>
+        $html = <<<'HTML'
+<!doctype html>
 <html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
@@ -121,7 +122,7 @@ class TemperaturDashboard extends IPSModule
 </div>
 <script>
 (function(){
- const data='+$payload+';
+ const data=__PAYLOAD__;
  const fmt=v=>v===null||v===undefined?'–':Number(v).toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1});
  document.getElementById('indoorValue').innerHTML=fmt(data.indoor)+'<span class="unit">°C</span>';
  document.getElementById('outdoorValue').innerHTML=fmt(data.outdoor)+'<span class="unit">°C</span>';
@@ -145,7 +146,10 @@ class TemperaturDashboard extends IPSModule
  }
  draw();window.addEventListener('resize',draw);
 })();
-</script></body></html>';
+</script></body></html>
+HTML;
+
+        return str_replace('__PAYLOAD__', $payload, $html);
     }
 
     public function GetConfigurationForm(): string
