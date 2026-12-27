@@ -116,7 +116,7 @@ class TemperaturDashboard extends IPSModule
   <div class="card outdoor"><div class="label">Draußen</div><div class="value" id="outdoorValue">–<span class="unit">°C</span></div></div>
  </div>
  <div class="chart-card"><div class="chart-head"><div class="chart-title">Temperaturverlauf</div>
-  <div class="controls"><select id="rangeMode" aria-label="Zeitraum"><option value="day">Täglich</option><option value="week" selected>Wöchentlich</option><option value="month">Monatlich</option><option value="year">Jährlich</option><option value="tenyears">10 Jahre</option></select>
+  <div class="controls"><select id="rangeMode" aria-label="Zeitraum"><option value="day" selected>Täglich</option><option value="week">Wöchentlich</option><option value="month">Monatlich</option><option value="year">Jährlich</option><option value="tenyears">10 Jahre</option></select>
   <button type="button" id="prevPeriod" aria-label="Vorheriger Zeitraum">‹</button><input id="periodChoice" type="date" aria-label="Zeitraum auswählen"><button type="button" id="nextPeriod" aria-label="Nächster Zeitraum">›</button></div>
  </div>
   <canvas id="temperatureChart"></canvas>
