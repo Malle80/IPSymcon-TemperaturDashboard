@@ -47,7 +47,7 @@ class TemperaturDashboard extends IPSModule
             'indoorHistory' => $this->ReadHistory($archiveID, $indoorID),
             'outdoorHistory' => $this->ReadHistory($archiveID, $outdoorID)
         ];
-        $this->SetAttributeString('HTML', $this->RenderDashboard($data));
+        $this->WriteAttributeString('HTML', $this->RenderDashboard($data));
     }
 
     private function ReadTemperature(int $variableID): ?float
@@ -160,6 +160,6 @@ HTML;
 
     public function GetDashboardHTML(): string
     {
-        return $this->GetAttributeString('HTML');
+        return $this->ReadAttributeString('HTML');
     }
 }
