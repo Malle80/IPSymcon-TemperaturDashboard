@@ -1,12 +1,12 @@
 {
-  "id": "{8C7F4B21-3D92-4E65-A1F8-6B2D9C70E543}",
-  "author": "Malle80",
+  "id": "{D65B8A21-9F43-4D7B-AE62-7C93E1B50418}",
+  "author": "Malle",
   "name": "TemperaturDashboard",
   "url": "https://github.com/Malle80/IPSymcon-TemperaturDashboard",
   "compatibility": {
     "version": "6.0"
   },
   "version": "1.0",
-  "build": 2,
-  "date": 0
+  "build": 3,
+  "date": 1798332345
 }
