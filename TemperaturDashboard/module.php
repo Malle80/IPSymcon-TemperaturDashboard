@@ -66,20 +66,20 @@ class TemperaturDashboard extends IPSModule
             return [];
         }
 
+        // Stundenwerte der letzten zehn Jahre; die Auswahl und Verdichtung erfolgt in der HTMLBox.
         $end = time();
-        $days = max(1, min(365, $this->ReadPropertyInteger('HistoryDays')));
-        $start = $end - ($days * 86400);
-        $logged = @AC_GetLoggedValues($archiveID, $variableID, $start, $end, 0);
+        $start = strtotime('-10 years', $end);
+        $logged = @AC_GetAggregatedValues($archiveID, $variableID, 0, $start, $end, 0);
         if (!is_array($logged)) {
             return [];
         }
 
         $points = [];
         foreach ($logged as $entry) {
-            if (isset($entry['TimeStamp'], $entry['Value']) && is_numeric($entry['Value'])) {
+            if (isset($entry['TimeStamp'], $entry['Avg']) && is_numeric($entry['Avg'])) {
                 $points[] = [
                     'time' => (int) $entry['TimeStamp'] * 1000,
-                    'value' => round((float) $entry['Value'], 2)
+                    'value' => round((float) $entry['Avg'], 2)
                 ];
             }
         }
@@ -103,7 +103,7 @@ class TemperaturDashboard extends IPSModule
 .card,.chart-card{padding:14px;border:1px solid rgba(148,163,184,.22);border-radius:14px;background:rgba(127,127,127,.08)}
 .label{font-size:13px;opacity:.75;margin-bottom:8px}.value{font-size:clamp(25px,5vw,38px);font-weight:700;letter-spacing:-1px}
 .unit{font-size:15px;font-weight:500;opacity:.7;margin-left:3px}.indoor .value{color:#f59e0b}.outdoor .value{color:#38bdf8}
-.chart-title{font-size:15px;font-weight:600;margin-bottom:12px}canvas{display:block;width:100%;height:280px}
+.chart-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}.chart-title{font-size:15px;font-weight:600}.controls{display:flex;align-items:center;gap:5px}.controls select,.controls input,.controls button{font:inherit;font-size:12px;color:inherit;background:rgba(127,127,127,.12);border:1px solid rgba(148,163,184,.35);border-radius:7px;padding:7px}.controls button{cursor:pointer;min-width:30px;font-size:18px;line-height:14px}.controls input{max-width:145px}canvas{display:block;width:100%;height:280px}
 .legend{display:flex;gap:18px;flex-wrap:wrap;font-size:12px;opacity:.85;margin-top:8px}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
 .empty{font-size:13px;opacity:.65;padding:30px 4px;text-align:center}
@@ -114,7 +114,10 @@ class TemperaturDashboard extends IPSModule
   <div class="card indoor"><div class="label">Drinnen</div><div class="value" id="indoorValue">–<span class="unit">°C</span></div></div>
   <div class="card outdoor"><div class="label">Draußen</div><div class="value" id="outdoorValue">–<span class="unit">°C</span></div></div>
  </div>
- <div class="chart-card"><div class="chart-title">Temperaturverlauf</div>
+ <div class="chart-card"><div class="chart-head"><div class="chart-title">Temperaturverlauf</div>
+  <div class="controls"><select id="rangeMode" aria-label="Zeitraum"><option value="day">Täglich</option><option value="week" selected>Wöchentlich</option><option value="month">Monatlich</option><option value="year">Jährlich</option><option value="tenyears">10 Jahre</option></select>
+  <button type="button" id="prevPeriod" aria-label="Vorheriger Zeitraum">‹</button><input id="periodChoice" type="date" aria-label="Zeitraum auswählen"><button type="button" id="nextPeriod" aria-label="Nächster Zeitraum">›</button></div>
+ </div>
   <canvas id="temperatureChart"></canvas>
   <div class="legend"><span><i class="dot" style="background:#f59e0b"></i>Drinnen</span><span><i class="dot" style="background:#38bdf8"></i>Draußen</span></div>
   <div class="empty" id="emptyMessage" style="display:none">Für den gewählten Zeitraum sind keine Archivwerte vorhanden.</div>
@@ -127,24 +130,45 @@ class TemperaturDashboard extends IPSModule
  document.getElementById('indoorValue').innerHTML=fmt(data.indoor)+'<span class="unit">°C</span>';
  document.getElementById('outdoorValue').innerHTML=fmt(data.outdoor)+'<span class="unit">°C</span>';
  const canvas=document.getElementById('temperatureChart'),ctx=canvas.getContext('2d');
- const a=data.indoorHistory||[],b=data.outdoorHistory||[];
- if(!a.length&&!b.length)document.getElementById('emptyMessage').style.display='block';
+ const indoor=data.indoorHistory||[],outdoor=data.outdoorHistory||[];
+ const mode=document.getElementById('rangeMode'),choice=document.getElementById('periodChoice');
+ const now=new Date();let selected=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+ const pad=n=>String(n).padStart(2,'0'),iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+ function monday(d){const x=new Date(d);x.setDate(x.getDate()-((x.getDay()+6)%7));x.setHours(0,0,0,0);return x;}
+ function setInput(){const m=mode.value;if(m==='month'){choice.type='month';choice.value=selected.getFullYear()+'-'+pad(selected.getMonth()+1);}else if(m==='year'||m==='tenyears'){choice.type='number';choice.min=now.getFullYear()-9;choice.max=now.getFullYear();choice.step='1';choice.value=selected.getFullYear();choice.setAttribute('aria-label',m==='tenyears'?'Endjahr':'Jahr');}else{choice.type='date';choice.value=iso(selected);choice.setAttribute('aria-label',m==='week'?'Woche auswählen':'Tag auswählen');}draw();}
+ function readChoice(){if(mode.value==='month'&&choice.value){const p=choice.value.split('-');selected=new Date(+p[0],+p[1]-1,1);}else if((mode.value==='year'||mode.value==='tenyears')&&choice.value){selected=new Date(+choice.value,0,1);}else if(choice.value){selected=new Date(choice.value+'T12:00:00');}}
+ function bounds(){let start,end;const m=mode.value;
+  if(m==='day'){start=new Date(selected.getFullYear(),selected.getMonth(),selected.getDate());end=new Date(start);end.setDate(end.getDate()+1);}
+  else if(m==='week'){start=monday(selected);end=new Date(start);end.setDate(end.getDate()+7);}
+  else if(m==='month'){start=new Date(selected.getFullYear(),selected.getMonth(),1);end=new Date(selected.getFullYear(),selected.getMonth()+1,1);}
+  else if(m==='year'){start=new Date(selected.getFullYear(),0,1);end=new Date(selected.getFullYear()+1,0,1);}
+  else{start=new Date(selected.getFullYear()-9,0,1);end=new Date(selected.getFullYear()+1,0,1);}
+  return [start.getTime(),end.getTime()];
+ }
+ function groupSeries(points,start,end,unit){const filtered=points.filter(p=>p.time>=start&&p.time<end);if(unit==='hour')return filtered;
+  const groups=new Map();filtered.forEach(p=>{const d=new Date(p.time);let key;if(unit==='day')key=new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime();else key=new Date(d.getFullYear(),d.getMonth(),1).getTime();if(!groups.has(key))groups.set(key,{sum:0,count:0});const g=groups.get(key);g.sum+=p.value;g.count++;});
+  return [...groups.entries()].map(([time,g])=>({time,value:g.sum/g.count})).sort((a,b)=>a.time-b.time);
+ }
  function draw(){
-  const ratio=window.devicePixelRatio||1,w=canvas.clientWidth,h=canvas.clientHeight;
+  const ratio=window.devicePixelRatio||1,w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
   canvas.width=w*ratio;canvas.height=h*ratio;ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,w,h);
-  const all=a.concat(b);if(!all.length)return;
-  const minT=Math.min(...all.map(p=>p.time)),maxT=Math.max(...all.map(p=>p.time));
-  let minV=Math.floor(Math.min(...all.map(p=>p.value))-1),maxV=Math.ceil(Math.max(...all.map(p=>p.value))+1);
+  const [start,end]=bounds();let unit=mode.value==='day'||mode.value==='week'?'hour':(mode.value==='month'?'day':'month');
+  const a=groupSeries(indoor,start,end,unit),b=groupSeries(outdoor,start,end,unit),all=a.concat(b);
+  document.getElementById('emptyMessage').style.display=all.length?'none':'block';if(!all.length)return;
+  const minT=start,maxT=end-1;let minV=Math.floor(Math.min(...all.map(p=>p.value))-1),maxV=Math.ceil(Math.max(...all.map(p=>p.value))+1);
   if(maxV-minV<4){const mid=(maxV+minV)/2;minV=Math.floor(mid-2);maxV=Math.ceil(mid+2);}
-  const left=42,right=10,top=12,bottom=28,plotW=w-left-right,plotH=h-top-bottom;
+  const left=42,right=10,top=12,bottom=30,plotW=w-left-right,plotH=h-top-bottom;
   ctx.font='11px Arial';ctx.textAlign='right';ctx.textBaseline='middle';ctx.fillStyle='rgba(148,163,184,.9)';
   for(let i=0;i<=4;i++){const y=top+plotH*i/4,v=maxV-(maxV-minV)*i/4;ctx.fillText(v.toFixed(0)+'°',left-8,y);ctx.strokeStyle='rgba(148,163,184,.2)';ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(w-right,y);ctx.stroke();}
-  const x=t=>left+(maxT===minT?.5:(t-minT)/(maxT-minT))*plotW,y=v=>top+(maxV-v)/(maxV-minV)*plotH;
+  const x=t=>left+(t-start)/(end-start)*plotW,y=v=>top+(maxV-v)/(maxV-minV)*plotH;
   [[a,'#f59e0b'],[b,'#38bdf8']].forEach(([s,c])=>{if(!s.length)return;ctx.strokeStyle=c;ctx.lineWidth=2.2;ctx.lineJoin='round';ctx.lineCap='round';ctx.beginPath();s.forEach((p,i)=>{const px=x(p.time),py=y(p.value);if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);});ctx.stroke();});
-  ctx.fillStyle='rgba(148,163,184,.9)';ctx.textBaseline='top';ctx.textAlign='left';ctx.fillText(new Date(minT).toLocaleDateString('de-DE'),left,h-bottom+8);
-  ctx.textAlign='right';ctx.fillText(new Date(maxT).toLocaleDateString('de-DE'),w-right,h-bottom+8);
+  ctx.fillStyle='rgba(148,163,184,.9)';ctx.textBaseline='top';ctx.textAlign='left';ctx.fillText(new Date(start).toLocaleDateString('de-DE'),left,h-bottom+8);
+  ctx.textAlign='right';ctx.fillText(new Date(end-1).toLocaleDateString('de-DE'),w-right,h-bottom+8);
  }
- draw();window.addEventListener('resize',draw);
+ mode.addEventListener('change',()=>setInput());choice.addEventListener('change',()=>{readChoice();draw();});
+ document.getElementById('prevPeriod').addEventListener('click',()=>{const m=mode.value;if(m==='day')selected.setDate(selected.getDate()-1);else if(m==='week')selected.setDate(selected.getDate()-7);else if(m==='month')selected.setMonth(selected.getMonth()-1);else if(m==='year')selected.setFullYear(selected.getFullYear()-1);else selected.setFullYear(selected.getFullYear()-10);setInput();});
+ document.getElementById('nextPeriod').addEventListener('click',()=>{const m=mode.value;if(m==='day')selected.setDate(selected.getDate()+1);else if(m==='week')selected.setDate(selected.getDate()+7);else if(m==='month')selected.setMonth(selected.getMonth()+1);else if(m==='year')selected.setFullYear(selected.getFullYear()+1);else selected.setFullYear(selected.getFullYear()+10);if(selected>now)selected=new Date(now.getFullYear(),now.getMonth(),now.getDate());setInput();});
+ setInput();window.addEventListener('resize',draw);
 })();
 </script></body></html>
 HTML;
