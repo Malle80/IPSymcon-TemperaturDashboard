@@ -14,7 +14,7 @@ class TemperaturDashboard extends IPSModule
         $this->RegisterPropertyInteger('ArchiveID', 0);
         $this->RegisterPropertyInteger('HistoryDays', 7);
         $this->RegisterPropertyInteger('RefreshSeconds', 60);
-        $this->RegisterAttributeString('HTML', '');
+        $this->RegisterVariableString('HTML', 'TemperaturDashboard', '~HTMLBox', 10);
         $this->RegisterTimer('UpdateDashboard', 0, 'TDASH_UpdateDashboard($_IPS[\'TARGET\']);');
     }
 
@@ -47,7 +47,7 @@ class TemperaturDashboard extends IPSModule
             'indoorHistory' => $this->ReadHistory($archiveID, $indoorID),
             'outdoorHistory' => $this->ReadHistory($archiveID, $outdoorID)
         ];
-        $this->WriteAttributeString('HTML', $this->RenderDashboard($data));
+        $this->SetValueString('HTML', $this->RenderDashboard($data));
     }
 
     private function ReadTemperature(int $variableID): ?float
@@ -160,6 +160,6 @@ HTML;
 
     public function GetDashboardHTML(): string
     {
-        return $this->ReadAttributeString('HTML');
+        return GetValueString($this->GetIDForIdent('HTML'));
     }
 }
