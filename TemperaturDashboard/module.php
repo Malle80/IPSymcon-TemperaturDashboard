@@ -66,10 +66,10 @@ class TemperaturDashboard extends IPSModule
             return [];
         }
 
-        // Stundenwerte der letzten zehn Jahre; die Auswahl und Verdichtung erfolgt in der HTMLBox.
+        // Tagesmittelwerte der letzten zehn Jahre; verhindert das Laden Millionen einzelner Rohwerte.
         $end = time();
         $start = strtotime('-10 years', $end);
-        $logged = @AC_GetAggregatedValues($archiveID, $variableID, 0, $start, $end, 0);
+        $logged = @AC_GetAggregatedValues($archiveID, $variableID, 1, $start, $end, 0);
         if (!is_array($logged)) {
             return [];
         }
