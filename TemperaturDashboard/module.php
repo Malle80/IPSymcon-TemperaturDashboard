@@ -44,8 +44,10 @@ class TemperaturDashboard extends IPSModule
         $data = [
             'indoor' => $this->ReadTemperature($indoorID),
             'outdoor' => $this->ReadTemperature($outdoorID),
-            'indoorHistory' => $this->ReadHistory($archiveID, $indoorID),
-            'outdoorHistory' => $this->ReadHistory($archiveID, $outdoorID)
+            'indoorHistory' => $this->ReadHistory($archiveID, $indoorID, 1),
+            'outdoorHistory' => $this->ReadHistory($archiveID, $outdoorID, 1),
+            'indoorHourly' => $this->ReadHistory($archiveID, $indoorID, 0),
+            'outdoorHourly' => $this->ReadHistory($archiveID, $outdoorID, 0)
         ];
         $this->SetValue('HTML', $this->RenderDashboard($data));
     }
@@ -59,17 +61,17 @@ class TemperaturDashboard extends IPSModule
         return is_numeric($value) ? (float) $value : null;
     }
 
-    private function ReadHistory(int $archiveID, int $variableID): array
+    private function ReadHistory(int $archiveID, int $variableID, int $aggregationLevel): array
     {
         if ($archiveID <= 0 || !IPS_InstanceExists($archiveID) ||
             $variableID <= 0 || !IPS_VariableExists($variableID)) {
             return [];
         }
 
-        // Tagesmittelwerte der letzten zehn Jahre; verhindert das Laden Millionen einzelner Rohwerte.
+        // Für Tages-/Wochenansichten stündliche Werte der letzten 14 Tage, sonst Tagesmittelwerte für zehn Jahre.
         $end = time();
-        $start = strtotime('-10 years', $end);
-        $logged = @AC_GetAggregatedValues($archiveID, $variableID, 1, $start, $end, 0);
+        $start = $aggregationLevel === 0 ? strtotime('-14 days', $end) : strtotime('-10 years', $end);
+        $logged = @AC_GetAggregatedValues($archiveID, $variableID, $aggregationLevel, $start, $end, 0);
         if (!is_array($logged)) {
             return [];
         }
@@ -130,7 +132,8 @@ class TemperaturDashboard extends IPSModule
  document.getElementById('indoorValue').innerHTML=fmt(data.indoor)+'<span class="unit">°C</span>';
  document.getElementById('outdoorValue').innerHTML=fmt(data.outdoor)+'<span class="unit">°C</span>';
  const canvas=document.getElementById('temperatureChart'),ctx=canvas.getContext('2d');
- const indoor=data.indoorHistory||[],outdoor=data.outdoorHistory||[];
+ const indoorDaily=data.indoorHistory||[],outdoorDaily=data.outdoorHistory||[];
+ const indoorHourly=data.indoorHourly||[],outdoorHourly=data.outdoorHourly||[];
  const mode=document.getElementById('rangeMode'),choice=document.getElementById('periodChoice');
  const now=new Date();let selected=new Date(now.getFullYear(),now.getMonth(),now.getDate());
  const pad=n=>String(n).padStart(2,'0'),iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -152,7 +155,9 @@ class TemperaturDashboard extends IPSModule
  function draw(){
   const ratio=window.devicePixelRatio||1,w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
   canvas.width=w*ratio;canvas.height=h*ratio;ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,w,h);
-  const [start,end]=bounds();let unit=mode.value==='day'||mode.value==='week'?'hour':(mode.value==='month'?'day':'month');
+  const [start,end]=bounds();const useHourly=mode.value==='day'||mode.value==='week';
+  const indoor=useHourly?indoorHourly:indoorDaily,outdoor=useHourly?outdoorHourly:outdoorDaily;
+  let unit=useHourly?'hour':(mode.value==='month'?'day':'month');
   const a=groupSeries(indoor,start,end,unit),b=groupSeries(outdoor,start,end,unit),all=a.concat(b);
   document.getElementById('emptyMessage').style.display=all.length?'none':'block';if(!all.length)return;
   const minT=start,maxT=end-1;let minV=Math.floor(Math.min(...all.map(p=>p.value))-1),maxV=Math.ceil(Math.max(...all.map(p=>p.value))+1);
