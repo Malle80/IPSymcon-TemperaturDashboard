@@ -12,7 +12,6 @@ class TemperaturDashboard extends IPSModule
         $this->RegisterPropertyInteger('IndoorTemperatureVariableID', 0);
         $this->RegisterPropertyInteger('OutdoorTemperatureVariableID', 0);
         $this->RegisterPropertyInteger('ArchiveID', 0);
-        $this->RegisterPropertyInteger('HistoryDays', 7);
         $this->RegisterPropertyInteger('RefreshSeconds', 60);
         $this->RegisterVariableString('HTML', 'TemperaturDashboard', '~HTMLBox', 10);
         $this->RegisterTimer('UpdateDashboard', 0, 'TDASH_UpdateDashboard($_IPS[\'TARGET\']);');
