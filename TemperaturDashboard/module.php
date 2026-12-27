@@ -150,22 +150,8 @@ class TemperaturDashboard extends IPSModule
 
     public function GetConfigurationForm(): string
     {
-        $archiveOptions = [];
-        foreach (IPS_GetInstanceListByModuleID(self::ARCHIVE_CONTROL_GUID) as $id) {
-            $archiveOptions[] = ['caption' => IPS_GetName($id), 'value' => $id];
-        }
-        return json_encode([
-            'elements' => [
-                ['type' => 'SelectVariable', 'name' => 'IndoorTemperatureVariableID', 'caption' => 'Temperatur Drinnen'],
-                ['type' => 'SelectVariable', 'name' => 'OutdoorTemperatureVariableID', 'caption' => 'Temperatur Draußen'],
-                ['type' => 'Select', 'name' => 'ArchiveID', 'caption' => 'Archiv-Control', 'options' => $archiveOptions],
-                ['type' => 'NumberSpinner', 'name' => 'HistoryDays', 'caption' => 'Zeitraum in Tagen', 'minimum' => 1, 'maximum' => 365],
-                ['type' => 'NumberSpinner', 'name' => 'RefreshSeconds', 'caption' => 'Aktualisierung (Sekunden)', 'minimum' => 15, 'maximum' => 3600]
-            ],
-            'actions' => [
-                ['type' => 'Button', 'caption' => 'Dashboard aktualisieren', 'onClick' => 'TDASH_UpdateDashboard($id);']
-            ]
-        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
+        $form = file_get_contents(__DIR__ . '/form.json');
+        return $form === false ? '{"elements":[],"actions":[]}' : $form;
     }
 
     public function GetDashboardHTML(): string
