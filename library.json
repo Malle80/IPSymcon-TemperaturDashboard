@@ -4,9 +4,9 @@
   "name": "TemperaturDashboard",
   "url": "https://github.com/Malle80/IPSymcon-TemperaturDashboard",
   "compatibility": {
-    "version": "6.0"
+    "version": "9.1"
   },
   "version": "1.0",
-  "build": 0,
-  "date": 0
+  "build": 1,
+  "date": 1798332850
 }
