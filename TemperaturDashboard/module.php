@@ -100,16 +100,16 @@ class TemperaturDashboard extends IPSModule
 <html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
-*{box-sizing:border-box}body{margin:0;padding:12px;font-family:Arial,sans-serif;color:var(--text,#e5e7eb);background:transparent}
-.dashboard{display:grid;gap:12px}.values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.card,.chart-card{padding:14px;border:1px solid rgba(148,163,184,.22);border-radius:14px;background:rgba(127,127,127,.08)}
-.label{font-size:13px;opacity:.75;margin-bottom:8px}.value{font-size:clamp(25px,5vw,38px);font-weight:700;letter-spacing:-1px}
+*{box-sizing:border-box}html,body{min-height:100%;background:#000!important}body{margin:0;padding:12px;font-family:Arial,sans-serif;color:#f3f4f6;background:#000!important}
+.dashboard{display:grid;gap:12px;background:#000}.values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.card,.chart-card{padding:14px;border:1px solid #303030;border-radius:14px;background:#111}
+.label{font-size:13px;opacity:.8;margin-bottom:8px}.value{font-size:clamp(25px,5vw,38px);font-weight:700;letter-spacing:-1px}
 .unit{font-size:15px;font-weight:500;opacity:.7;margin-left:3px}.indoor .value{color:#f59e0b}.outdoor .value{color:#38bdf8}
-.chart-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}.chart-title{font-size:15px;font-weight:600}.controls{display:flex;align-items:center;gap:5px}.controls select,.controls input,.controls button{font:inherit;font-size:12px;color:inherit;background:rgba(127,127,127,.12);border:1px solid rgba(148,163,184,.35);border-radius:7px;padding:7px}.controls button{cursor:pointer;min-width:30px;font-size:18px;line-height:14px}.controls input{max-width:145px}canvas{display:block;width:100%;height:280px}
+.chart-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}.chart-title{font-size:16px;font-weight:600}.controls{display:flex;align-items:center;gap:7px}.controls select,.controls input,.controls button{font:inherit;font-size:15px;color:#f9fafb;background:#242424;border:1px solid #555;border-radius:8px;padding:10px 12px;min-height:42px}.controls select{min-width:145px}.controls button{cursor:pointer;min-width:42px;font-size:23px;line-height:18px;padding:8px}.controls input{max-width:175px;min-width:155px}canvas{display:block;width:100%;height:280px}
 .legend{display:flex;gap:18px;flex-wrap:wrap;font-size:12px;opacity:.85;margin-top:8px}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
 .empty{font-size:13px;opacity:.65;padding:30px 4px;text-align:center}
-@media(max-width:420px){body{padding:6px}.values{gap:6px}.card{padding:10px}.value{font-size:27px}canvas{height:220px}}
+@media(max-width:420px){body{padding:6px}.values{gap:6px}.card{padding:10px}.value{font-size:27px}.controls{gap:5px}.controls select,.controls input{font-size:14px;padding:9px 10px;min-height:40px}.controls select{min-width:125px}.controls input{min-width:135px;max-width:155px}canvas{height:220px}}
 </style></head><body>
 <div class="dashboard">
  <div class="values">
